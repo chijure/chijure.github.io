@@ -1,13 +1,13 @@
 ---
 title: "xray v1: an X-ray of an Android phone before porting"
 date: 2026-11-05
-description: "xray collects over adb what you need to know about an Android phone before porting it: SoC, partitions, fstab and kernel. No root, Android 2.2 to 4.2."
+description: "xray collects over adb what you need to know about an Android phone before porting it: SoC, partitions, fstab and kernel. No root, Android 2.2 to 8.0."
 tags: [android, tools, adb, xray]
 draft: false
 slug: xray-v1
 ---
 
-I buy old phones to port CyanogenMod to them, and each one starts the same way: find out the SoC, the RAM, the kernel, how the partitions are laid out, what the `fstab` mounts, and whether the flash is eMMC or NAND. I used to do it by hand with `adb shell`, and every device answered differently. **xray** does that first pass with one command. It is a Go tool, a single binary for Linux, Windows and macOS, under the MIT license. I tried it on 13 devices running Android 2.2 to 4.2.2.
+I buy old phones to port CyanogenMod to them, and each one starts the same way: find out the SoC, the RAM, the kernel, how the partitions are laid out, what the `fstab` mounts, and whether the flash is eMMC or NAND. I used to do it by hand with `adb shell`, and every device answered differently. **xray** does that first pass with one command. It is a Go tool, a single binary for Linux, Windows and macOS, under the MIT license. I tried it on 13 devices running Android 2.2 to 4.2.2 and, afterwards, on five more running Android 4.0.3 to 8.0.
 
 ## What it does
 
@@ -56,10 +56,26 @@ These results come from real devices connected over USB.
 
 I checked `bootinfo` against the `BoardConfig.mk` files I already had. On a Y210 the cmdline, the `0x00200000` base and the 4096 page size matched. On a Y220, the `0x10000000` base and the 2048 page size did.
 
+## Android 6, 7 and 8
+
+After publishing I tried xray on three modern devices, all **without root**: a Huawei BG2-W09 tablet (Android 6.0, MT8127), an LG M400 (Android 7.0, MT6750) and an LG G6 H870 (Android 8.0, Snapdragon 821). It works: all three produced a report with every section (identity, CPU and RAM, kernel, screen, partitions and hardware map) and its list of what is missing. I also ran it with root on two Allwinner tablets running Android 4.0.3 and 4.2.2, where it does read the cmdline.
+
+What changes on newer Android is what the system lets you read without root:
+
+- **`/proc/cmdline`** gives "Permission denied" on all three, and so does **`/proc/bus/input/devices`** on the G6 and the M400.
+- **`dmesg`** comes back empty on the BG2 and the G6, and without the boot lines on the M400.
+- **The `fstab` could not be copied** on the G6 or the M400. I did not check why.
+- **Partition names** do appear on both LGs, but the BG2 only shows `mmcblk0pN`.
+- **The G6 hardware map** comes out with almost no sensors or touch controller. It is probably because I could not read the input device list, but I did not verify that.
+- The `raw/command_errors.txt` file went from 8 lines on the BG2 to 82 on the G6 and 228 on the M400.
+
+It is still useful for the essentials: SoC, RAM, kernel, screen and, on the LGs, named partitions. But the newer the Android, the more you have to fill in with root or with the factory firmware.
+
 ## What it does not do
 
 - It does not provide the kernel source. You have to look for the manufacturer's GPL release.
 - Without root it cannot extract `boot.img` or `recovery.img`, and on eMMC LGs the partitions show up by number only. With root, `--pull-boot` dumps them. Without root you can feed the factory firmware images to `bootinfo`.
+- On Android 6 or later, without root the cmdline and sometimes the `fstab` are missing, and `dmesg` comes back empty or without the boot lines.
 - The blob list is a filter by folder and name. Review it by hand.
 - The Windows and macOS binaries build, but I have not tested them on those systems. That is the first thing I would like someone to verify.
 - No report guarantees that a port will boot. It says what is known and what is missing.
