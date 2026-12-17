@@ -34,14 +34,24 @@
     {
       "name": "LG Optimus L3 (E400)",
       "summary": {
-        "es": "CyanogenMod 7 funcionando, con modo USB host (OTG) por interruptor de software para equipos sin el pin ID cableado.",
-        "en": "CyanogenMod 7 running, with USB host (OTG) mode behind a software switch for devices without a wired ID pin."
+        "es": "CyanogenMod 7 (Android 2.3.7) beta con kernel stock: llamadas, SMS, datos móviles, altavoz, suspensión profunda, sensor de proximidad y teclado, más modo USB host (OTG) por interruptor de software y un TWRP 3.1.1 con la microSD arreglada.",
+        "en": "CyanogenMod 7 (Android 2.3.7) beta on the stock kernel: calls, SMS, mobile data, speakerphone, deep sleep, proximity sensor and keyboard, plus USB host (OTG) mode behind a software switch and a TWRP 3.1.1 with the microSD fixed."
       },
       "tags": [
         "CM7",
+        "MSM7x27A",
+        "TWRP",
         "USB OTG"
       ],
       "links": [
+        {
+          "label": "ROM (XDA)",
+          "href": "https://xdaforums.com/t/rom-unofficial-2-3-7-cyanogenmod-7-for-lg-optimus-l3-e400.4806727/"
+        },
+        {
+          "label": "TWRP (XDA)",
+          "href": "https://xdaforums.com/t/recovery-unofficial-twrp-3-1-1-0-3-for-lg-optimus-l3-e400.4806725/"
+        },
         {
           "label": "Device tree",
           "href": "https://github.com/chijure-android-system-development/android_device_lge_e400"
@@ -50,7 +60,11 @@
           "label": "OtgSwitch",
           "href": "https://github.com/chijure-android-system-development/android_packages_apps_OtgSwitch"
         }
-      ]
+      ],
+      "status": {
+        "es": "Beta",
+        "en": "Beta"
+      }
     },
     {
       "name": "Huawei Y210",
