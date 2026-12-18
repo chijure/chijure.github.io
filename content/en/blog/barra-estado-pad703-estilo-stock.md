@@ -8,7 +8,7 @@ slug: pad703-stock-style-status-bar
 
 On the **BRONCHO PAD703** ([the port is here]({{< relref "twrp-y-cm7-allwinner-a10.md" >}})) CM7 worked, but I did not like its tablet interface: CM draws a bar with big buttons at the **bottom**. I reflashed the factory firmware to see how the original does it, and decided to copy it in code instead of accepting CM's.
 
-> **Status:** it now runs on the tablet. The bar looks like the factory one in landscape and portrait, and the volume + button works. What is left is under *Pending*.
+> **Status:** it now runs on the tablet. The bar looks like the factory one in landscape and portrait, and the volume − and + buttons work. What is left is under *Pending*.
 
 ## The factory bar, measured
 
@@ -48,7 +48,7 @@ CM7 with the overlay, in landscape and portrait. It is the same 38 px strip at t
 
 ![CM7 with the factory bar, portrait](/img/pad703-cm7/vertical-escritorio.png)
 
-The volume + button opens the volume panel. Rotation works in landscape and portrait.
+The volume − and + buttons open the volume panel and change the level. Rotation works in landscape and portrait.
 
 ## What it took to find out
 
@@ -63,5 +63,4 @@ The last row is a warning: the CM7 zip writes `boot.img` to `nandc`, and in the 
 
 ## Pending
 
-- *Test the volume − button.*
 - *See whether the bar with the panel pulled down should show the date like the factory one; right now it does not.*

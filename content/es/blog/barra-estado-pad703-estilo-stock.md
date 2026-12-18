@@ -7,7 +7,7 @@ tags: [android, allwinner, a10, cm7, gingerbread, systemui]
 
 En la **BRONCHO PAD703** ([el port está aquí]({{< relref "twrp-y-cm7-allwinner-a10.md" >}})) el CM7 funcionaba, pero su interfaz de tablet no me gustaba: CM dibuja una barra con botones grandes **abajo**. Reflasheé el firmware de fábrica para mirar cómo lo hace el original, y decidí copiarlo en el código en vez de aceptar el de CM.
 
-> **Estado:** ya corre en la tablet. La barra se ve como la de fábrica en horizontal y en vertical, y el botón de volumen + responde. Lo que falta está en *Pendiente*.
+> **Estado:** ya corre en la tablet. La barra se ve como la de fábrica en horizontal y en vertical, y los botones de volumen − y + responden. Lo que falta está en *Pendiente*.
 
 ## La barra de fábrica, medida
 
@@ -47,7 +47,7 @@ El CM7 con el overlay, en horizontal y en vertical. Es la misma franja de 38 px 
 
 ![CM7 con la barra de fábrica, vertical](/img/pad703-cm7/vertical-escritorio.png)
 
-El botón de volumen + abre el panel de volumen. El giro funciona en horizontal y en vertical.
+Los botones de volumen − y + abren el panel de volumen y cambian el nivel. El giro funciona en horizontal y en vertical.
 
 ## Lo que costó descubrir
 
@@ -62,5 +62,4 @@ La última fila es una advertencia: el zip de CM7 escribe el `boot.img` en `nand
 
 ## Pendiente
 
-- *Probar el botón de volumen −.*
 - *Ver si la barra con el panel desplegado debe mostrar la fecha como la de fábrica; ahora no lo hace.*
