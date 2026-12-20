@@ -43,3 +43,25 @@ También encontré, en otra zona del binario que el análisis automático nunca 
 ## Qué queda pendiente
 
 El punto exacto donde `RECOVERY` se verifica sigue sin ubicarse, pese a un rastreo mucho más exhaustivo que en el primer intento. Lo que sí quedó más firme: la cadena de verificación de `BOOTIMG` está completamente aislada y confirmada de punta a punta, y dos pistas razonables (las indirecciones de función y la zona `SECRO`) quedaron descartadas con evidencia, no por suposición. Seguir a mano con desensamblado estático lineal está dando rendimientos decrecientes — hay zonas del binario que ni siquiera se decodifican de forma confiable sin un desensamblador que siga el flujo de ejecución real. El siguiente paso con más probabilidad de éxito ya no es leer más bytes, sino trazar el arranque en vivo.
+
+## Tercera ronda: Ghidra, una prueba que confunde, y el parche que sí funcionó
+
+Instalé Ghidra (en modo headless, con un JDK 21 portátil porque el sistema solo tenía Java 8) y le pasé las ~950 direcciones de función que `radare2` ya había identificado, para que las desensamblara como Thumb antes de correr su propio análisis. La diferencia fue inmediata: donde antes tenía que reconstruir el flujo de control a mano, leyendo instrucciones una por una, ahora tenía pseudocódigo en C limpio para cada función.
+
+Eso resolvió algo que el desensamblado lineal había estado confundiendo sin que me diera cuenta: dos bloques de código *adyacentes* en el dispatcher, que yo había leído como una sola secuencia, en realidad eran dos ramas distintas del mismo `switch` sobre la variable de modo — una para `modo == 2` (asociada a `bnr_recovery`, que valida la partición `RECOVERY` sin criptografía) y otra para `modo == 200` (que valida `BOOTIMG` dos veces, también sin criptografía). Ninguna de las dos llama a la función de verificación real — esa solo se invoca para los modos `{0, 2, 3, 7}`, y siempre contra la partición `BOOTIMG`, nunca contra `RECOVERY` directamente.
+
+Con esa claridad, hice la prueba que llevaba tiempo pendiente: compilé un recovery propio (ver más abajo) y lo flasheé sin tocar el bootloader. El resultado contradijo la lectura que acababa de hacer: aunque `BOOTIMG` nunca se tocó, apareció **exactamente** el string que ya conocíamos, `"ERROR : Boot Certification Verification"`. La verificación criptográfica de `BOOTIMG` se disparó por un cambio que solo afectó a `RECOVERY`. La explicación más simple es que ese chequeo no cubre solo los bytes crudos de `BOOTIMG`, sino un hash combinado que también depende del contenido de `RECOVERY` — un diseño de cadena de confianza que no es inusual en firmware de operador, pensado justo para que remplazar una partición sola no baste.
+
+## Un camino de recuperación rápido, por si acaso
+
+Antes de arriesgar nada sobre el bootloader necesitaba una forma de recuperarlo que no dependiera de que Android o la LK arrancaran. La encontré en `mtkclient` (la herramienta libre que habla el protocolo de BootROM/Preloader de MediaTek): con el equipo completamente apagado y conectado sosteniendo Vol-, entra en modo *download* incluso con la LK totalmente colgada, y permite leer o escribir cualquier partición en segundos. Tuve que agregar manualmente el VID/PID que usa el modo de diagnóstico de LG (`1004:61f1`, no el genérico de MediaTek) a su tabla de dispositivos conocidos, pero una vez hecho eso, restaurar `/dev/recovery` desde el backup verificado tomó menos de cinco segundos. Esa misma vía quedó lista como red de seguridad para el bootloader.
+
+## El parche
+
+Con esa red de seguridad en su lugar, localicé la función exacta que hace la llamada criptográfica (`FUN_8003f0e0`, un wrapper de 32 instrucciones) y la reemplacé por dos instrucciones: `movs r0, 0; bx lr` — devuelve éxito incondicionalmente, sin tocar nada más del binario. Cuatro bytes cambiados sobre 524.288.
+
+El resultado: arranque normal de Android, sin cambios. Y al flashear el recovery propio y reiniciar a él: **ya no apareció el error de certificación**, `adb` detectó el dispositivo corriendo el recovery compilado (`ro.build.display.id` coincidía exactamente con el build propio), con acceso root. La pantalla queda en negro — pendiente de depurar, probablemente un tema de framebuffer/panel, no de arranque — pero el bloqueo que motivó este proyecto entero ya no existe.
+
+## Qué sigue
+
+Lo que arrancó hoy no es TWRP todavía: es el recovery propio de CyanogenMod 11 (estilo ClockworkMod), compilado en un árbol CM11 completo porque el `twrp-4.4` que tenía preparado resultó ser solo un esqueleto sin sincronizar. El siguiente paso es sincronizar el manifiesto mínimo de TWRP de verdad (hay un entorno Docker dedicado para eso) y resolver la pantalla negra.

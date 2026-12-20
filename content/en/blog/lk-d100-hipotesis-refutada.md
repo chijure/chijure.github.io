@@ -43,3 +43,25 @@ I also found, in a region of the binary the automatic analysis had never touched
 ## What's still open
 
 The exact spot where `RECOVERY` gets verified is still unlocated, despite a much more thorough trace than the first attempt. What did get more solid: the `BOOTIMG` verify chain is now confirmed end to end as fully isolated, and two reasonable leads (the function-pointer indirection, and the `SECRO` region) were ruled out with evidence, not assumption. Manual linear disassembly is now hitting diminishing returns — parts of the binary don't even decode reliably without a disassembler that follows real execution flow. The next step with better odds isn't reading more bytes; it's tracing the boot live.
+
+## Round three: Ghidra, a test that confused me, and the patch that actually worked
+
+I installed Ghidra (headless, with a portable JDK 21 since the system only had Java 8) and fed it the ~950 function addresses `radare2` had already found, so it would disassemble them as Thumb before running its own analysis. The difference was immediate: where I used to reconstruct control flow by hand, one instruction at a time, I now had clean C pseudocode for every function.
+
+That resolved something the linear disassembly had been quietly getting wrong: two *adjacent* code blocks in the dispatcher, which I had read as one continuous sequence, were actually two separate branches of the same mode `switch` — one for `mode == 2` (tied to `bnr_recovery`, which validates the `RECOVERY` partition with no cryptography) and one for `mode == 200` (which validates `BOOTIMG` twice, also with no cryptography). Neither calls the real verification function — that one is only invoked for modes `{0, 2, 3, 7}`, and always against the `BOOTIMG` partition, never `RECOVERY` directly.
+
+With that clarity, I finally ran the test I'd been putting off: I built a recovery of my own (more on that below) and flashed it without touching the bootloader. The result contradicted the reading I had just made: even though `BOOTIMG` was never touched, the exact string I already knew, `"ERROR : Boot Certification Verification"`, showed up. `BOOTIMG`'s cryptographic check fired because of a change that only touched `RECOVERY`. The simplest explanation is that the check doesn't cover just `BOOTIMG`'s raw bytes — it covers a combined hash that also depends on `RECOVERY`'s content, a chain-of-trust design that's not unusual in carrier firmware, built precisely so that replacing one partition alone isn't enough.
+
+## A fast recovery path, just in case
+
+Before risking anything on the bootloader I needed a way to recover it that didn't depend on Android or the LK booting. I found it in `mtkclient` (the open-source tool that speaks MediaTek's BootROM/Preloader protocol): with the phone fully powered off and connected while holding Vol-down, it drops into download mode even with the LK completely hung, and lets you read or write any partition in seconds. I had to manually add the VID/PID that LG's own diagnostic mode uses (`1004:61f1`, not MediaTek's generic one) to its known-device table, but once that was done, restoring `/dev/recovery` from the verified backup took under five seconds. That same path stayed ready as the safety net for the bootloader.
+
+## The patch
+
+With that safety net in place, I located the exact function that makes the cryptographic call (`FUN_8003f0e0`, a 32-instruction wrapper) and replaced it with two instructions: `movs r0, 0; bx lr` — unconditional success, nothing else in the binary touched. Four bytes changed out of 524,288.
+
+The result: normal Android boot, unchanged. And flashing the custom recovery and rebooting into it: **the certification error no longer appeared**, `adb` detected the device running the compiled recovery (`ro.build.display.id` matched the build exactly), with root access. The screen stays black — still to debug, likely a framebuffer/panel issue, not a boot failure — but the block that started this whole project is gone.
+
+## What's next
+
+What booted today isn't TWRP yet: it's CyanogenMod 11's own recovery (ClockworkMod-style), built from a full CM11 tree because the `twrp-4.4` tree I had prepared turned out to be an unsynced skeleton. The next step is syncing the real TWRP minimal manifest (there's a dedicated Docker environment for that) and chasing down the black screen.
