@@ -62,6 +62,20 @@ With that safety net in place, I located the exact function that makes the crypt
 
 The result: normal Android boot, unchanged. And flashing the custom recovery and rebooting into it: **the certification error no longer appeared**, `adb` detected the device running the compiled recovery (`ro.build.display.id` matched the build exactly), with root access. The screen stays black — still to debug, likely a framebuffer/panel issue, not a boot failure — but the block that started this whole project is gone.
 
+## What booted that day wasn't TWRP yet
+
+It was CyanogenMod 11's own recovery (ClockworkMod-style), built from a full CM11 tree because the `twrp-4.4` tree I had prepared turned out to be an unsynced skeleton — 25 MB, nothing but folder names, not a single real file except the device tree. The reason: a `repo init` from over a month earlier had hit a real incompatibility (modern `repo` requires Python 3; that branch's build container only has Python 2.7, and no Python-2-compatible `git-repo` release exists anymore on the official remote to pin with `--repo-branch`) and had failed silently, leaving only empty folders behind.
+
+The odd part: the real, complete tree (15 GB, 50 of 52 projects already correctly synced) **did exist**, sitting abandoned at another path on disk from an earlier session. The empty skeleton was my own oversight, not lost work. I moved the real tree into place (symlinked, same as with CM11, to avoid risking the root disk), filled in the two missing projects by hand with `git` — carefully, since the container's own `git` (a 2012-era version) silently shallow-clones the wrong tag if the exact remote isn't spelled out, and I nearly pulled down 14 GB of modern Android branch content instead of the ~700 MB the KitKat era actually needed — and was ready to build real TWRP.
+
+## Real TWRP: the missing bug, and the screen
+
+The first build against the real manifest booted, but reboot-looped. The cause had nothing to do with the LK or the already-applied patch: the product makefile (`omni_luv20ss.mk`) never inherited the standard product base (`core_minimal.mk`), so the build never packaged the SELinux policy files (`sepolicy`, `file_contexts`, etc.) into the recovery ramdisk — the exact same failure, for the exact same reason, I'd already documented for the sibling D213 device. The difference this time: `BoardConfig.mk` already had the right variable set from the start (`BOARD_SEPOLICY_DIRS`), but that variable alone does nothing without the `inherit-product` that activates it. One added line to the makefile, and the recovery booted clean.
+
+With that fixed, TWRP 3.1.1-0.1's touch UI appeared — but distorted, stretched non-uniformly: this unit's real panel is 240×320 (confirmed straight from the kernel), and the theme I'd defaulted to (`portrait_mdpi`) is designed for 480×800, a very different aspect ratio. Before inventing a manual fix, I checked my own device tree for the LG E400 (another similarly tiny-screen device from the same era) and found the answer already solved there: `TW_THEME := watch_mdpi`, the theme meant for watches, with no manual scale offset at all. I applied the same, along with the correct native pixel format (`RGB_565`, confirmed from an old stock-recovery log), and the screen came out straight — using 100% of the panel's real resolution.
+
+Verified on real hardware: TWRP boots, the touch UI renders correctly proportioned, `adb` confirms root access, and `/cache`/`/data` mount on the partitions already suspected (`mmcblk0p9`/`mmcblk0p10`), closing out a question that had been open since the very start of this project.
+
 ## What's next
 
-What booted today isn't TWRP yet: it's CyanogenMod 11's own recovery (ClockworkMod-style), built from a full CM11 tree because the `twrp-4.4` tree I had prepared turned out to be an unsynced skeleton. The next step is syncing the real TWRP minimal manifest (there's a dedicated Docker environment for that) and chasing down the black screen.
+The project's original goal — getting TWRP working on the LG L20 — is done. What's left is polishing minor details (the `watch_mdpi` theme's spacing at this screen size, for instance) and writing up the whole process as a repeatable recipe for the rest of this era's LG/MTK device family.
