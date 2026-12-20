@@ -32,6 +32,14 @@ The most likely explanation: `RECOVERY`'s verification doesn't live in the dispa
 
 The whole experiment touched a single partition (`/dev/recovery`), never the bootloader (`/dev/uboot`). Normal Android boot, which depends only on the LK and `BOOTIMG`, was never at risk — and that held: the phone got stuck on the certificate-error screen when entering recovery, but a normal reboot brought it straight back to Android. With the stock recovery restored from backup and its SHA256 verified byte for byte, the experiment left no permanent change behind.
 
+## Round two: a fuller trace, same result
+
+I went back to the lead the first pass left open, with more patience this time: instead of stopping at the dispatcher, I traced instruction by instruction the open/read functions `RECOVERY` actually calls. I found something the first pass missed — several of those functions call others not by a fixed address (`bl`), but through a function pointer stored in a struct (`blx r1`), resolved at runtime. That's exactly the kind of call a standard cross-reference search doesn't catch, and it explains why the first search came back clean.
+
+I followed that indirection all the way through: it turned out to be a generic block-I/O reader, no cryptography involved, with a default value pulled from a shared pointer table — the same default other, unsigned partitions use. I also confirmed, with a direct binary search for the `BOOTIMG` verify function's address across the entire file, that it never appears as data anywhere else in the binary — meaning it's never stored as a pointer to be called from somewhere else. It's a fully isolated path.
+
+I also found, in a region of the binary the automatic analysis had never touched, strings mentioning "verify signature" and a partition named `SECRO`. It looked like the decisive find — until I looked at the raw bytes: not a cryptographic routine at all, just a standard CRC32 table (recognizable by its first value, `0x77073096`, the one any IEEE 802.3 CRC-32 table starts with). And in MediaTek's own vocabulary, `SECRO` usually refers to verifying the modem/radio firmware, not recovery. Lead discarded.
+
 ## What's still open
 
-The exact spot where `RECOVERY` gets verified is still unlocated. The most promising lead: keep tracing inside the partition open/read functions until finding where they hand off to the secure-boot module, instead of assuming — as I did the first time — that no visible call means no verification.
+The exact spot where `RECOVERY` gets verified is still unlocated, despite a much more thorough trace than the first attempt. What did get more solid: the `BOOTIMG` verify chain is now confirmed end to end as fully isolated, and two reasonable leads (the function-pointer indirection, and the `SECRO` region) were ruled out with evidence, not assumption. Manual linear disassembly is now hitting diminishing returns — parts of the binary don't even decode reliably without a disassembler that follows real execution flow. The next step with better odds isn't reading more bytes; it's tracing the boot live.
