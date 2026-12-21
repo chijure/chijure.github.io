@@ -76,6 +76,28 @@ Con eso resuelto, la pantalla táctil de TWRP 3.1.1-0.1 apareció — pero defor
 
 Verificado en el equipo real: TWRP arranca, la interfaz táctil se ve correctamente proporcionada, `adb` confirma acceso root, y `/cache`/`/data` montan en las particiones que ya se sospechaba (`mmcblk0p9`/`mmcblk0p10`), cerrando también esa duda que llevaba abierta desde el principio del proyecto.
 
+## Quinta ronda: extraer los binarios de fábrica y armar el árbol para CM11
+
+Con el recovery funcionando, tocaba repetir la segunda mitad de la receta del L50: compilar una ROM de CM11 completa, no solo el recovery. El primer paso —extraer los ~235 binarios propietarios de MediaTek/LG del sistema de fábrica (HAL de cámara, GPS, RIL, Bluetooth, los códecs OMX de MediaTek, etc.)— resultó casi trivial: comparé la lista de blobs ya documentada para el L50 contra un volcado completo de `/system` del L20, y los 235 coincidieron al byte, ruta por ruta. Ambos equipos salen de la misma línea de producción de firmware MTK/LG, solo que con una pantalla y un kernel distintos.
+
+Esa coincidencia total sugería algo más: que buena parte del árbol de dispositivo del L50 —el pegamento de HAL para audio, Bluetooth, RIL, el binario de `boot.img` a medida, incluso la política de SELinux— tampoco era específica del L50, sino compartida por toda la familia {{< g "mt6572" "MT6572" >}} de LG. Lo confirmé archivo por archivo: de una docena de directorios (RIL, audio, Bluetooth, knockON, la herramienta `mtkbootimg`, el `rootdir` completo, sepolicy) solo dos strings cosméticos (el nombre de Bluetooth por defecto y un comentario de código) mencionaban al L50 por su nombre. Todo lo demás era, literalmente, MT6572 genérico. Lo saqué a un árbol común (`device/lge/mt6572-common/`) y dejé que ambos dispositivos lo hereden —beneficio inmediato también para el L50, que ahora mantiene una sola copia de ese código en vez de dos.
+
+## Un build de prueba para ver qué tan lejos llegaba
+
+Con el árbol nuevo armado, lancé una compilación completa (`mka bacon`) solo para ver dónde fallaba primero. Murió de inmediato: al `bootimg.mk` del L20 le faltaba la receta para producir `boot.img` —solo tenía la de `recovery.img`—, un descuido de cuando ese árbol era solo-{{< g "twrp" "TWRP" >}}. Una línea copiada del L50 y pasó esa barrera.
+
+El segundo intento llegó mucho más lejos —compiló toda la base genérica de AOSP, incluido el motor completo de Chromium— y murió con más de cien errores de "símbolo no encontrado" en el WebView del sistema. La causa no tenía nada que ver con binarios ni con hardware: esos strings (los textos del selector de color, el selector de fecha, etc., dentro del propio WebView) solo se agregan al paquete de recursos del sistema cuando el producto hereda la cadena estándar de "teléfono CM completo" (`vendor/cm/config/common_full_phone.mk` → … → `chromium.mk`). El árbol del L20 hasta ese momento solo heredaba la base mínima usada para compilar el recovery, nunca un producto de teléfono real. La solución fue, literalmente, escribir por primera vez un `cm.mk`/`device.mk` reales para este dispositivo —la receta completa del L50, adaptada a la pantalla de 240×320 confirmada y al modelo correcto— en vez de seguir reutilizando el esqueleto pensado solo para TWRP.
+
+Al cierre de esta entrada, la compilación completa sigue corriendo —ya pasó el punto exacto donde había fallado antes y está compilando el propio motor de WebView, la parte más pesada de todo el proceso.
+
+## Un backup que casi se complica por mi culpa
+
+Antes de arriesgar el equipo real con una ROM recién compilada, le hice un respaldo completo con TWRP: sistema, datos, caché, boot y recovery. A mitad del proceso la pantalla empezó a mostrar la interfaz de TWRP reiniciándose sola, una y otra vez, varias veces por segundo.
+
+El primer dato útil vino de `/proc/uptime`: seguía subiendo sin interrupción. El kernel nunca se reinició —solo el proceso de la interfaz de recovery se estaba cerrando por una señal 11 (segmentation fault) y el `init` del propio recovery lo relanzaba de inmediato, antes de que terminara de dibujar la primera pantalla. La causa más probable: había montado `/system` y `/cache` a mano por `adb` para revisar el espacio libre, mientras la interfaz gráfica seguía corriendo y esperaba que esas mismas particiones estuvieran en el estado que ella misma controla. Un reinicio limpio a recovery —no solo relanzar el proceso, sino apagar y volver a entrar— bastó para que el contador de fallos volviera a cero y se quedara ahí el resto de la sesión.
+
+Con eso resuelto, el respaldo mismo fue sencillo salvo por un detalle de espacio: sin tarjeta microSD puesta, TWRP guarda los respaldos en la misma partición de datos que está respaldando, y el sistema completo (1,3 GB) no entraba junto al resto en el espacio libre disponible (1,3 GB en total). Lo dividí en dos pasadas —datos/caché/boot/recovery primero (208 MB), sistema después (1,26 GB)—, bajando cada una a la PC y verificando los cinco MD5 contra los del propio TWRP antes de continuar. Los cinco coincidieron.
+
 ## Qué sigue
 
-El objetivo original del proyecto — tener TWRP funcionando en el LG L20 — ya está cumplido. Queda pulir detalles menores (el espaciado del tema `watch_mdpi` a este tamaño de pantalla, por ejemplo) y documentar el proceso completo como una receta repetible para el resto de la familia de equipos LG/MTK de esta época.
+La compilación de CM11 para el L20 sigue en marcha. El plan, en cuanto termine sin errores: borrar el sistema actual desde TWRP e instalar el ZIP resultante —con la tranquilidad de tener ya un respaldo completo y verificado del equipo tal como estaba antes de este primer intento.

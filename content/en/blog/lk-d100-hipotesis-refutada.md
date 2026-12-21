@@ -76,6 +76,28 @@ With that fixed, TWRP 3.1.1-0.1's touch UI appeared — but distorted, stretched
 
 Verified on real hardware: TWRP boots, the touch UI renders correctly proportioned, `adb` confirms root access, and `/cache`/`/data` mount on the partitions already suspected (`mmcblk0p9`/`mmcblk0p10`), closing out a question that had been open since the very start of this project.
 
+## Round five: pulling the factory binaries and building the CM11 tree
+
+With recovery working, it was time to repeat the second half of the L50 recipe: build a full CM11 ROM, not just the recovery. The first step — pulling the ~235 proprietary MediaTek/LG binaries off the factory system (camera HAL, GPS, RIL, Bluetooth, MediaTek's OMX codecs, and so on) — turned out almost trivial: I compared the blob list already documented for the L50 against a full dump of the L20's `/system`, and all 235 matched byte for byte, path for path. Both devices come off the same MTK/LG firmware production line, just with a different screen and kernel.
+
+That total match hinted at something bigger: that much of the L50's device tree — the HAL glue for audio, Bluetooth, RIL, the custom `boot.img` tool, even the SELinux policy — wasn't L50-specific either, but shared across LG's whole {{< g "mt6572" "MT6572" >}} lineup. I confirmed it file by file: across a dozen directories (RIL, audio, Bluetooth, knockON, the `mtkbootimg` tool, the whole `rootdir`, sepolicy) only two cosmetic strings (the default Bluetooth name and one code comment) named the L50 at all. Everything else was, literally, generic MT6572. I moved it out into a shared tree (`device/lge/mt6572-common/`) and had both devices inherit from it — an immediate win for the L50 too, which now keeps one copy of that code instead of two.
+
+## A test build, just to see how far it would get
+
+With the new tree in place, I kicked off a full build (`mka bacon`) just to find the first break. It died instantly: the L20's `bootimg.mk` was missing the recipe for `boot.img` — it only had the one for `recovery.img`, a leftover from when that tree was {{< g "twrp" "TWRP" >}}-only. One line copied from the L50, and it cleared that bar.
+
+The second attempt got much further — it compiled the entire generic AOSP base, including the full Chromium engine — and died with over a hundred "symbol not found" errors in the system's WebView. The cause had nothing to do with binaries or hardware: those strings (the color picker's labels, the date picker's, and so on, all inside WebView itself) only get added to the system's resource package when the product inherits the standard "full CM phone" chain (`vendor/cm/config/common_full_phone.mk` → … → `chromium.mk`). Up to that point the L20 tree only inherited the bare-minimum base used to build the recovery, never a real phone product. The fix was, literally, writing a real `cm.mk`/`device.mk` for this device for the first time — the L50's full recipe, adapted to the confirmed 240×320 screen and the right model strings — instead of continuing to reuse the TWRP-only skeleton.
+
+As of this writing, the full build is still running — it's already past the exact point where it failed before, and it's now compiling the WebView engine itself, the heaviest part of the whole process.
+
+## A backup that nearly complicated itself, by my own hand
+
+Before risking the real unit on a freshly built ROM, I took a full TWRP backup of it: system, data, cache, boot, recovery. Partway through, the screen started showing TWRP's own interface rebooting itself, over and over, several times a second.
+
+The first useful fact came from `/proc/uptime`: it kept climbing without interruption. The kernel never rebooted — only the recovery UI process kept segfaulting (signal 11), and recovery's own `init` kept respawning it immediately, before it ever finished drawing its first screen. The most likely cause: I'd manually mounted `/system` and `/cache` over `adb` to check free space, while the GUI was still running and expecting those same partitions to stay in the state it manages itself. A clean reboot back into recovery — not just restarting the process, but powering off and back in — was enough to reset the crash counter to zero, and it stayed there the rest of the session.
+
+With that sorted, the backup itself was simple except for one space problem: with no microSD card inserted, TWRP stores backups on the same data partition it's backing up, and the full system (1.3 GB) didn't fit alongside everything else in the free space available (1.3 GB total). I split it into two passes — data/cache/boot/recovery first (208 MB), system afterward (1.26 GB) — pulling each down to the PC and checking all five MD5 checksums against TWRP's own before moving on. All five matched.
+
 ## What's next
 
-The project's original goal — getting TWRP working on the LG L20 — is done. What's left is polishing minor details (the `watch_mdpi` theme's spacing at this screen size, for instance) and writing up the whole process as a repeatable recipe for the rest of this era's LG/MTK device family.
+The CM11 build for the L20 is still running. The plan, once it finishes clean: wipe the current system from TWRP and install the resulting zip — with the comfort of already having a full, verified backup of the unit exactly as it was before this first attempt.
