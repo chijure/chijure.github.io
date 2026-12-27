@@ -39,10 +39,16 @@ After that the outgoing call reached ringing.
 
 ## Status
 
-The radio is **not in the ROM yet**: I tested it by mounting the files over `/system`. Call audio (the SIM had no balance), incoming calls, SMS and mobile data are still to be confirmed.
+**The radio is now in the ROM.** After a reboot it comes up by itself: SIM ready, HSDPA registration and the baseband line. For that the services moved to `class main`, and the baseband is read again once Android finishes booting, because the framework overwrote it during boot.
+
+Tested on the E400g: an outgoing call up to ringing (the SIM had no balance) and **an incoming call with audio both ways**. The incoming call was made with the radio mounted by hand, using the same binaries the ROM now ships. SMS and mobile data are still to be tested.
 
 ## Code
 
+Everything is on the `cm-10.1` branch:
+
 - [Device tree](https://github.com/chijure-android-system-development/android_device_lge_e400/tree/cm-10.1)
 - [3.4 kernel](https://github.com/chijure-android-system-development/lge-kernel-lproj/tree/android-msm-3.4-jb4.2-e0)
-- [Blobs](https://github.com/chijure-android-system-development/android_vendor_lge_e400/tree/cm-10.1) (radio changes not included yet)
+- [Blobs](https://github.com/chijure-android-system-development/android_vendor_lge_e400/tree/cm-10.1), now with the stock radio and the patches
+
+The kernel story is in [porting the board]({{< relref "port-kernel-34-lg-l3.md" >}}).

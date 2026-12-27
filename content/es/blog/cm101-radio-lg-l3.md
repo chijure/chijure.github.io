@@ -38,10 +38,16 @@ Después de eso la llamada saliente llegó a timbrar.
 
 ## Estado
 
-La radio **todavía no está en la ROM**: la probé montando los archivos sobre `/system`. Falta confirmar el audio en llamada (la SIM no tenía saldo), la llamada entrante, los SMS y los datos.
+**La radio ya está en la ROM.** Tras un reinicio levanta sola: SIM lista, registro HSDPA y la línea de baseband. Para eso los servicios pasaron a `class main` y el baseband se vuelve a leer cuando Android termina de arrancar, porque el framework lo pisaba durante el arranque.
+
+Probado en el E400g: llamada saliente hasta timbrar (la SIM no tenía saldo) y **llamada entrante con audio en ambos sentidos**. La entrante la hice con la radio montada a mano, con los mismos binarios que ahora van en la ROM. Faltan los SMS y los datos móviles.
 
 ## Código
 
+Todo está en la rama `cm-10.1`:
+
 - [Device tree](https://github.com/chijure-android-system-development/android_device_lge_e400/tree/cm-10.1)
 - [Kernel 3.4](https://github.com/chijure-android-system-development/lge-kernel-lproj/tree/android-msm-3.4-jb4.2-e0)
-- [Blobs](https://github.com/chijure-android-system-development/android_vendor_lge_e400/tree/cm-10.1) (aún sin los cambios de la radio)
+- [Blobs](https://github.com/chijure-android-system-development/android_vendor_lge_e400/tree/cm-10.1), ya con la radio stock y los parches
+
+La historia del kernel está en [el port de la placa]({{< relref "port-kernel-34-lg-l3.md" >}}).
