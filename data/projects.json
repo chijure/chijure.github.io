@@ -1,6 +1,36 @@
 {
   "android": [
     {
+      "name": "LG L20 (D100)",
+      "summary": {
+        "es": "LineageOS 11 (Android 4.4.4) beta para MediaTek MT6572: llamadas, SMS, datos, Wi-Fi, Bluetooth, cámara y radio FM, más TWRP 3.1.1 y desbloqueo del bootloader.",
+        "en": "LineageOS 11 (Android 4.4.4) beta for MediaTek MT6572: calls, SMS, data, Wi-Fi, Bluetooth, camera and FM radio, plus TWRP 3.1.1 and bootloader unlock."
+      },
+      "tags": [
+        "CM11",
+        "MT6572",
+        "TWRP"
+      ],
+      "status": {
+        "es": "Beta",
+        "en": "Beta"
+      },
+      "links": [
+        {
+          "label": "ROM (XDA)",
+          "href": "https://xdaforums.com/t/rom-unofficial-4-4-4-lineageos-11-for-lg-l20-d100.4815125/"
+        },
+        {
+          "label": "TWRP (XDA)",
+          "href": "https://xdaforums.com/t/recovery-unofficial-twrp-3-1-1-0-1-for-lg-l20-d100.4815123/"
+        },
+        {
+          "label": "Device tree",
+          "href": "https://github.com/chijure-android-system-development/android_device_lge_luv20ss/tree/cm-11.0"
+        }
+      ]
+    },
+    {
       "name": "LG Optimus Pro C660",
       "summary": {
         "es": "CyanogenMod 7 (Android 2.3.7) beta con kernel 2.6.35 propio: llamadas, SMS, datos móviles, Wi-Fi y zona Wi-Fi, teclado QWERTY, cámara y radio FM, más un recovery TWRP 3.1.1 ajustado a una partición de solo 5 MB.",
