@@ -6,7 +6,7 @@ tags: [android, xda, roms, kernel]
 draft: false
 ---
 
-Entre 2014 y 2026 abrí 45 hilos de desarrollo en [XDA](https://xdaforums.com): ROMs, kernels, recoveries, guías y mods. Este es el recorrido, equipo por equipo, con lo que cada publicación traía y lo que quedó pendiente.
+Entre 2014 y 2026 abrí 46 hilos de desarrollo en [XDA](https://xdaforums.com): ROMs, kernels, recoveries, guías y mods. Este es el recorrido, equipo por equipo, con lo que cada publicación traía y lo que quedó pendiente.
 
 ## En resumen
 
@@ -38,7 +38,8 @@ Un G2 Mini que no es Snapdragon, así que nada de los ports del D620 le sirve.
 ### LG Optimus L3 E400 (Qualcomm MSM7x27A)
 
 - [CyanogenMod 7](https://xdaforums.com/t/rom-unofficial-2-3-7-cyanogenmod-7-for-lg-optimus-l3-e400.4806727/): árbol de dispositivo nuevo, con el objetivo de igualar al stock V10c. Kernel stock con **una sola instrucción** parchada para que la radio FM no se cuelgue. Funcionan llamadas, SMS, datos, cámara, sensores, suspensión profunda y USB OTG. Pendiente: GPS con posición fija y consumo en reposo largo.
-- [TWRP 3.1.1-0.3](https://xdaforums.com/t/recovery-unofficial-twrp-3-1-1-0-3-for-lg-optimus-l3-e400.4806725/): el recovery con el que se instala esa ROM.
+- [CyanogenMod 10.1](https://xdaforums.com/t/rom-unofficial-4-2-2-cyanogenmod-10-1-for-lg-optimus-l3-e400.4815408/): Android 4.2.2 con el **kernel 3.4 compilado de las fuentes** y la radio del stock V10c. Beta: registra en la red, marca llamadas, cámara, WiFi y carga apagado. Sin audio Bluetooth ni radio FM, video a 352x288, y falta confirmarlo en un segundo equipo.
+- [TWRP 3.1.1-0.3](https://xdaforums.com/t/recovery-unofficial-twrp-3-1-1-0-3-for-lg-optimus-l3-e400.4806725/): el recovery con el que se instalan las dos ROMs.
 
 Antecedentes: [USB OTG sin pin de ID]({{< relref "usb-otg-e400.md" >}}), [los datos móviles]({{< relref "datos-moviles-e400-ril.md" >}}), [el kernel 3.4]({{< relref "kernel-34-lg-l3.md" >}}) y [la radio en CM10.1]({{< relref "cm101-radio-lg-l3.md" >}}).
 
